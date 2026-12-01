@@ -17,6 +17,11 @@ let roomRef = null;
 let roomData = null;
 let lastCurrent = undefined;
 let qrMade = false;
+let soundOn = localStorage.getItem("fb-sound") !== "off";
+let audioCtx = null;
+let prevMyBingo = false;
+let prevMyReach = false;
+let myStateSeen = false;
 
 function ensureAuth() {
   return new Promise((resolve, reject) => {
@@ -85,6 +90,66 @@ function cardState(card, drawn) {
   return { marked, bingoLines, reach, bingo: bingoLines.length > 0 };
 }
 
+/* ---------- sound ---------- */
+
+function ensureAudio() {
+  if (!audioCtx) {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (AC) audioCtx = new AC();
+  }
+  if (audioCtx && audioCtx.state === "suspended") audioCtx.resume();
+  return audioCtx;
+}
+
+function tone(freq, start, dur, type, vol) {
+  const ctx = ensureAudio(); if (!ctx) return;
+  const t = ctx.currentTime + start;
+  const o = ctx.createOscillator(); const g = ctx.createGain();
+  o.type = type || "sine"; o.frequency.value = freq;
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(vol || 0.15, t + 0.02);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g); g.connect(ctx.destination);
+  o.start(t); o.stop(t + dur + 0.05);
+}
+
+function playDrawSound() {
+  if (!soundOn) return;
+  tone(660, 0, 0.12, "triangle", 0.18);
+  tone(880, 0.09, 0.16, "triangle", 0.18);
+}
+
+function playReachSound() {
+  if (!soundOn) return;
+  tone(1046, 0, 0.14, "sine", 0.16);
+  tone(1318, 0.12, 0.22, "sine", 0.16);
+}
+
+function playBingoSound() {
+  if (!soundOn) return;
+  [523, 659, 784, 1046, 784, 1046].forEach((f, i) => tone(f, i * 0.13, 0.24, "triangle", 0.2));
+}
+
+function speak(text) {
+  if (!soundOn || !("speechSynthesis" in window)) return;
+  try {
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = "ja-JP"; u.rate = 1.0; u.pitch = 1.05;
+    const v = speechSynthesis.getVoices().find((x) => x.lang && x.lang.indexOf("ja") === 0);
+    if (v) u.voice = v;
+    speechSynthesis.speak(u);
+  } catch (e) { /* no-op */ }
+}
+
+function unlockAudio() {
+  ensureAudio();
+  if ("speechSynthesis" in window) {
+    try { const u = new SpeechSynthesisUtterance(""); u.volume = 0; speechSynthesis.speak(u); } catch (e) { /* no-op */ }
+  }
+}
+document.addEventListener("pointerdown", unlockAudio, { once: true });
+
 /* ---------- room entry ---------- */
 
 async function createRoom() {
@@ -147,6 +212,8 @@ function enterRoom(code, r) {
   $("rolePill").textContent = r === "host" ? "司会者" : r === "display" ? "TV表示" : "参加者";
   $("roomCodeLabel").textContent = code;
   lastCurrent = undefined;
+  prevMyBingo = false; prevMyReach = false; myStateSeen = false;
+  $("btnSound").textContent = soundOn ? "🔊 音ON" : "🔇 音OFF";
   qrMade = false;
   $("qrBox").classList.add("hidden");
   onValue(roomRef, (snap) => {
@@ -188,6 +255,7 @@ function render() {
     ball.textContent = cur; ball.classList.remove("none");
     if (lastCurrent !== cur) {
       ball.classList.remove("pop"); void ball.offsetWidth; ball.classList.add("pop");
+      if (lastCurrent !== undefined) { playDrawSound(); speak(cur + "番"); }
     }
   }
   lastCurrent = cur;
@@ -233,6 +301,13 @@ function render() {
       if (st.bingo) { status.textContent = "🎉 ビンゴ！！ 🎉"; status.className = "status-banner bingo"; }
       else if (st.reach) { status.textContent = "✨ リーチ！ ✨"; status.className = "status-banner reach"; }
       else { status.textContent = ""; status.className = "status-banner"; }
+      if (!myStateSeen) {
+        prevMyBingo = st.bingo; prevMyReach = st.reach; myStateSeen = true;
+      } else {
+        if (st.bingo && !prevMyBingo) { playBingoSound(); speak("ビンゴ！"); }
+        else if (st.reach && !prevMyReach && !st.bingo) { playReachSound(); }
+        prevMyBingo = st.bingo; prevMyReach = st.reach;
+      }
       $("myNameLabel").innerHTML = "名前：<b>" + escapeHtml(me.name || "") + "</b>";
       $("btnNewCard").classList.toggle("hidden", draws.length > 0);
     }
@@ -314,6 +389,12 @@ $("btnDraw").addEventListener("click", () => drawNumber().catch(() => {}));
 $("btnReset").addEventListener("click", () => resetDraws().catch(() => {}));
 $("btnDeleteRoom").addEventListener("click", () => deleteRoom().catch(() => {}));
 $("btnLeave").addEventListener("click", leaveRoom);
+$("btnSound").addEventListener("click", () => {
+  soundOn = !soundOn;
+  localStorage.setItem("fb-sound", soundOn ? "on" : "off");
+  $("btnSound").textContent = soundOn ? "🔊 音ON" : "🔇 音OFF";
+  if (soundOn) { unlockAudio(); playDrawSound(); }
+});
 $("btnQrToggle").addEventListener("click", toggleQr);
 $("btnNewCard").addEventListener("click", () => newCard().catch(() => {}));
 

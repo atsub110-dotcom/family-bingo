@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>ファミリービンゴ大会</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#171021; --bg2:#1f1533;
+    --panel:#261a40; --panel2:#2f2050;
+    --pink:#ff6ec7; --pink-d:#e04aa5; --pink-soft:#ffb3e2;
+    --lav:#c3b2ff; --lav-d:#9d86e8;
+    --ink:#fdf7ff; --muted:#b9a8d9;
+    --gold:#ffd166; --ok:#7bf1a8; --danger:#ff7b93;
+    --radius:18px;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  html,body{margin:0; padding:0;}
+  body{
+    font-family:"M PLUS Rounded 1c","Hiragino Maru Gothic ProN",sans-serif;
+    background:
+      radial-gradient(circle at 15% 10%, rgba(255,110,199,.14), transparent 40%),
+      radial-gradient(circle at 85% 90%, rgba(157,134,232,.16), transparent 45%),
+      linear-gradient(160deg, var(--bg), var(--bg2));
+    color:var(--ink); min-height:100vh;
+  }
+  .wrap{max-width:560px; margin:0 auto; padding:16px 14px 48px;}
+  header.app{text-align:center; padding:14px 0 4px;}
+  header.app .skull{font-size:30px;}
+  h1{font-size:27px; margin:4px 0 2px; font-weight:800; letter-spacing:.03em;}
+  h1 .accent{color:var(--pink);}
+  .tagline{color:var(--muted); font-size:13px; margin:0 0 8px;}
+  .lace{height:10px; margin:10px auto; max-width:340px; opacity:.7;
+    background-image:radial-gradient(circle at 5px 5px, var(--pink) 2.2px, transparent 2.6px);
+    background-size:16px 10px; background-repeat:repeat-x; background-position:center;}
+  .card-panel{
+    background:linear-gradient(180deg, var(--panel2), var(--panel));
+    border:1.5px solid rgba(255,110,199,.35); border-radius:var(--radius);
+    padding:18px 16px; margin:14px 0; box-shadow:0 8px 24px rgba(0,0,0,.35);
+  }
+  .card-panel h2{font-size:17px; margin:0 0 10px; font-weight:800;}
+  .card-panel h2 .h-ico{color:var(--pink); margin-right:6px;}
+  label{display:block; font-size:13px; color:var(--muted); margin:10px 0 5px;}
+  input[type=text]{
+    width:100%; padding:13px 14px; font-size:17px; border-radius:12px;
+    border:1.5px solid rgba(195,178,255,.4); background:#1a1130; color:var(--ink);
+    font-family:inherit; outline:none;
+  }
+  input[type=text]:focus{border-color:var(--pink);}
+  .btn{
+    display:block; width:100%; padding:14px; margin-top:12px; border:none; cursor:pointer;
+    border-radius:999px; font-family:inherit; font-size:17px; font-weight:800; letter-spacing:.04em;
+    color:#fff; background:linear-gradient(180deg, var(--pink), var(--pink-d));
+    box-shadow:0 5px 0 #a12c74, 0 10px 18px rgba(0,0,0,.35);
+    transition:transform .06s ease, box-shadow .06s ease;
+  }
+  .btn:active{transform:translateY(3px); box-shadow:0 2px 0 #a12c74;}
+  .btn.sub{background:linear-gradient(180deg, var(--lav), var(--lav-d)); box-shadow:0 5px 0 #5f4b9e, 0 10px 18px rgba(0,0,0,.35); color:#241243;}
+  .btn.ghost{background:transparent; border:1.5px solid rgba(195,178,255,.5); color:var(--lav); box-shadow:none;}
+  .btn.danger{background:linear-gradient(180deg,#ff8fa5,#e04a6d); box-shadow:0 5px 0 #9e2c49;}
+  .btn:disabled{opacity:.45; pointer-events:none;}
+  .btn-row{display:flex; gap:10px;} .btn-row .btn{margin-top:12px;}
+  .msg{font-size:14px; min-height:20px; margin-top:10px; text-align:center;}
+  .msg.err{color:var(--danger);} .msg.ok{color:var(--ok);}
+  .hidden{display:none !important;}
+
+  /* room header */
+  .room-head{display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;}
+  .room-code{font-size:15px; color:var(--muted);}
+  .room-code b{color:var(--gold); font-size:20px; letter-spacing:.14em;}
+  .pill{display:inline-block; padding:3px 10px; border-radius:999px; font-size:12px; font-weight:700;
+    background:rgba(255,110,199,.18); border:1px solid rgba(255,110,199,.5); color:var(--pink-soft);}
+  #qrBox{text-align:center; padding:10px 0 2px;}
+  #qrBox .qrwrap{display:inline-block; background:#fff; padding:10px; border-radius:14px;}
+  #qrBox p{color:var(--muted); font-size:12.5px; margin:8px 0 0; word-break:break-all;}
+
+  /* current number */
+  .current-zone{text-align:center; padding:6px 0 2px;}
+  .current-label{color:var(--muted); font-size:13px; letter-spacing:.2em;}
+  .current-ball{
+    width:118px; height:118px; margin:8px auto; border-radius:50%;
+    display:flex; align-items:center; justify-content:center;
+    font-size:52px; font-weight:800; color:#2b103f;
+    background:radial-gradient(circle at 32% 28%, #fff, var(--pink-soft) 45%, var(--pink) 78%, var(--pink-d));
+    box-shadow:0 10px 26px rgba(224,74,165,.45), inset 0 -8px 14px rgba(0,0,0,.18);
+  }
+  .current-ball.none{background:radial-gradient(circle at 32% 28%, #fff, #d9cff5 45%, var(--lav) 80%, var(--lav-d)); color:#3a2a63; font-size:30px;}
+  .current-ball.pop{animation:pop .45s ease;}
+  @keyframes pop{0%{transform:scale(.55);} 60%{transform:scale(1.14);} 100%{transform:scale(1);}}
+  .draw-count{color:var(--muted); font-size:13px;}
+
+  /* bingo card */
+  .bingo-card{background:#1a1130; border:1.5px solid rgba(195,178,255,.35); border-radius:16px; padding:10px;}
+  .bingo-head,.bingo-grid{display:grid; grid-template-columns:repeat(5,1fr); gap:6px;}
+  .bingo-head div{text-align:center; font-weight:800; font-size:19px; padding:2px 0 6px;}
+  .bingo-head div:nth-child(1){color:#ff8fb5;} .bingo-head div:nth-child(2){color:#ffd166;}
+  .bingo-head div:nth-child(3){color:#7bf1a8;} .bingo-head div:nth-child(4){color:#8fd0ff;}
+  .bingo-head div:nth-child(5){color:#c3b2ff;}
+  .cell{
+    aspect-ratio:1/1; border-radius:12px; display:flex; align-items:center; justify-content:center;
+    background:#2b1d4d; border:1.5px solid rgba(195,178,255,.22);
+    font-size:clamp(17px, 6vw, 24px); font-weight:800; position:relative; user-select:none;
+  }
+  .cell.free{background:#3a2566; color:var(--pink-soft); font-size:15px; letter-spacing:.05em;}
+  .cell.hit{background:linear-gradient(160deg, var(--pink), var(--pink-d)); color:#fff; border-color:#ffb3e2;
+    box-shadow:0 0 12px rgba(255,110,199,.55);}
+  .cell.hit::after{content:"★"; position:absolute; top:2px; right:5px; font-size:11px; color:#ffe3f4;}
+  .cell.line{background:linear-gradient(160deg, var(--gold), #f0a832); color:#4a2c00; border-color:#ffe9b0;}
+  .status-banner{text-align:center; font-size:19px; font-weight:800; min-height:28px; margin:10px 0 2px;}
+  .status-banner.reach{color:var(--gold);}
+  .status-banner.bingo{color:var(--pink); font-size:25px; animation:pop .5s ease infinite alternate;}
+  .my-name{text-align:center; color:var(--muted); font-size:14px; margin-top:6px;}
+  .my-name b{color:var(--ink);}
+
+  /* history & players */
+  .chips{display:flex; flex-wrap:wrap; gap:6px;}
+  .chip{min-width:38px; text-align:center; padding:5px 7px; border-radius:999px; font-weight:800; font-size:14px;
+    background:#2b1d4d; border:1px solid rgba(195,178,255,.3); color:var(--lav);}
+  .chip.latest{background:var(--pink); color:#fff; border-color:#ffb3e2;}
+  .players{display:flex; flex-wrap:wrap; gap:6px;}
+  .player{padding:6px 12px; border-radius:999px; background:rgba(195,178,255,.13); border:1px solid rgba(195,178,255,.35); font-size:14px;}
+  .player .crown{color:var(--gold);}
+  .player.bingoed{background:rgba(255,110,199,.25); border-color:var(--pink); color:#fff; font-weight:800;}
+  .empty-note{color:var(--muted); font-size:13.5px;}
+
+  /* display (TV) mode */
+  body.display .wrap{max-width:1200px;}
+  body.display .current-ball{width:210px; height:210px; font-size:96px;}
+  body.display .current-ball.none{font-size:52px;}
+  body.display .board{display:grid; grid-template-columns:repeat(15,1fr); gap:6px;}
+  body.display .bcell{aspect-ratio:1/1; border-radius:10px; display:flex; align-items:center; justify-content:center;
+    background:#241740; border:1px solid rgba(195,178,255,.25); color:#6f5fa8; font-weight:800; font-size:clamp(13px,2.2vw,24px);}
+  body.display .bcell.on{background:linear-gradient(160deg, var(--pink), var(--pink-d)); color:#fff; border-color:#ffb3e2;}
+  body.display .brow-label{display:flex; align-items:center; gap:10px; margin:10px 0 4px; font-weight:800; color:var(--muted); font-size:14px; letter-spacing:.15em;}
+  footer.note{text-align:center; color:var(--muted); font-size:12px; margin-top:22px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="app">
+    <div class="skull">☠ ♡ ☠</div>
+    <h1>ファミリー<span class="accent">ビンゴ</span>大会</h1>
+    <p class="tagline">みんなでワイワイ♪ 75ボールビンゴ</p>
+    <div class="lace"></div>
+  </header>
+
+  <!-- ===== HOME ===== -->
+  <section id="screen-home">
+    <div class="card-panel">
+      <h2><span class="h-ico">★</span>大会を作る（司会者）</h2>
+      <label>司会者の名前</label>
+      <input type="text" id="hostName" maxlength="20" placeholder="例：あつし">
+      <button class="btn" id="btnCreate">大会を作る ♪</button>
+    </div>
+
+    <div class="card-panel">
+      <h2><span class="h-ico">♥</span>大会に参加する</h2>
+      <label>大会コード（6文字）</label>
+      <input type="text" id="joinCode" maxlength="6" placeholder="例：AB3K9Z" style="text-transform:uppercase;">
+      <label>あなたの名前</label>
+      <input type="text" id="joinName" maxlength="20" placeholder="例：ゆい">
+      <button class="btn sub" id="btnJoin">参加する ♪</button>
+      <div class="msg" id="homeMsg"></div>
+    </div>
+
+    <div class="card-panel">
+      <h2><span class="h-ico">☠</span>TV表示（観戦）</h2>
+      <label>大会コード（6文字）</label>
+      <input type="text" id="dispCode" maxlength="6" placeholder="例：AB3K9Z" style="text-transform:uppercase;">
+      <button class="btn ghost" id="btnDisplay">大きな画面で表示</button>
+    </div>
+  </section>
+
+  <!-- ===== GAME ===== -->
+  <section id="screen-game" class="hidden">
+    <div class="card-panel">
+      <div class="room-head">
+        <div class="room-code">大会コード <b id="roomCodeLabel">------</b></div>
+        <span class="pill" id="rolePill">参加者</span>
+      </div>
+      <div id="qrBox" class="hidden">
+        <div class="qrwrap" id="qrTarget"></div>
+        <p id="joinUrlLabel"></p>
+      </div>
+      <div class="btn-row">
+        <button class="btn ghost" id="btnQrToggle">QRコード表示</button>
+        <button class="btn ghost" id="btnLeave">退出する</button>
+      </div>
+    </div>
+
+    <div class="card-panel" id="nowPanel">
+      <div class="current-zone">
+        <div class="current-label">— いまの数字 —</div>
+        <div class="current-ball none" id="currentBall">まだ</div>
+        <div class="draw-count" id="drawCount">0 / 75 個 出ました</div>
+      </div>
+      <div id="hostControls" class="hidden">
+        <button class="btn" id="btnDraw" style="font-size:20px; padding:17px;">🎲 まわす！</button>
+        <div class="btn-row">
+          <button class="btn ghost" id="btnReset">抽選をリセット</button>
+          <button class="btn danger" id="btnDeleteRoom">大会を終了</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card-panel hidden" id="boardPanel">
+      <h2><span class="h-ico">★</span>出た数字ボード</h2>
+      <div id="boardRows"></div>
+    </div>
+
+    <div class="card-panel" id="myCardPanel">
+      <h2><span class="h-ico">♥</span>あなたのカード</h2>
+      <div class="bingo-card">
+        <div class="bingo-head"><div>B</div><div>I</div><div>N</div><div>G</div><div>O</div></div>
+        <div class="bingo-grid" id="myGrid"></div>
+      </div>
+      <div class="status-banner" id="myStatus"></div>
+      <div class="my-name" id="myNameLabel"></div>
+      <button class="btn ghost hidden" id="btnNewCard">カードを作り直す（抽選前のみ）</button>
+    </div>
+
+    <div class="card-panel">
+      <h2><span class="h-ico">★</span>参加者 <span id="playerCount"></span></h2>
+      <div class="players" id="playerList"><span class="empty-note">まだいません</span></div>
+    </div>
+
+    <div class="card-panel">
+      <h2><span class="h-ico">♥</span>出た数字の履歴</h2>
+      <div class="chips" id="historyChips"><span class="empty-note">まだ出ていません</span></div>
+    </div>
+  </section>
+
+  <footer class="note">☠ ファミリービンゴ ☠ 家族みんなで楽しんでね ♡</footer>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script type="module" src="./app.js"></script>
+</body>
+</html>
